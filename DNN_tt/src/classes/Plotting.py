@@ -381,6 +381,7 @@ def plot_closure(
     mode='dnn',
     clipped=True,
     corr=False,
+    plot_proc_frac=True,
 ):
     hep.style.use(hep.style.CMS)
 
@@ -497,12 +498,12 @@ def plot_closure(
     )
 
     fig, ax = plt.subplots(
-        3,
+        3 if plot_proc_frac else 2,
         1,
-        figsize=(11.7, 11.4),
+        figsize=(12, 11.4) if plot_proc_frac else (13, 11.4),
         sharex=True,
         gridspec_kw={
-            'height_ratios': [3, 1, 1],
+            'height_ratios': [3, 1, 1] if plot_proc_frac else [3, 1],
             'hspace': 0.05,
         },
         constrained_layout=True,
@@ -510,10 +511,10 @@ def plot_closure(
 
     stack_components = [
         (histograms['diboson']['counts'], "#94a4a2", 'Diboson'),
-        (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t} \to \tau$'),
         (histograms['ST']['counts'], "#717581", r"Single t"),
         (histograms['DYjets']['counts'], '#3f90da', r'$Z \to \ell \ell$'),
-        (histograms['wjets']['counts'], '#e76300', r"W+jets"),
+        (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t}$'),
+        (histograms['wjets']['counts'], '#e76300', r"W+Jets"),
         (histograms['jet_fakes_dnn']['counts'], "#a96b59", r'Jet $\rightarrow \tau_h$ (QCD)'),
         (histograms['embedding']['counts'], '#ffa90e', r'$\tau$ embedded'),
     ]
@@ -531,7 +532,7 @@ def plot_closure(
         color='black',
         linewidth=0.7,
     )
-
+    
     ax[0].errorbar(
         bin_centers,
         histograms['data']['counts'],
@@ -545,13 +546,24 @@ def plot_closure(
         capsize=0,
     )
 
+    ax[0].stairs(
+        background_dnn + err_stat_dnn,
+        bin_edges,
+        baseline=background_dnn - err_stat_dnn,
+        fill=True,
+        color='gray',
+        alpha=0.3,
+        linewidth=0,
+        label='Bkg. Unc. (stat.)',
+    )
+
     ax[0].set_ylabel("Events")
     _format_closure_yaxis(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
     handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper left', ncol=4, frameon=False)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -605,29 +617,30 @@ def plot_closure(
     ax[1].tick_params(direction='in', top=True, right=True)
     ax[1].legend(loc='lower left', bbox_to_anchor=(0.0, 1.02), borderaxespad=0.0, ncol=2, frameon=False)
 
-    # Normalize the model components per bin, leaving empty bins blank.
-    fraction_bottom = np.zeros_like(background_dnn, dtype=float)
-    for counts, color, process_label in stack_components:
-        fraction = np.divide(
-            counts,
-            background_dnn,
-            out=np.zeros_like(counts, dtype=float),
-            where=background_dnn > 0,
-        )
-        ax[2].bar(
-            bin_centers,
-            fraction,
-            bottom=fraction_bottom,
-            width=bin_widths,
-            color=color,
-            label=process_label,
-        )
-        fraction_bottom += fraction
+    if plot_proc_frac:
+        # Normalize the model components per bin, leaving empty bins blank.
+        fraction_bottom = np.zeros_like(background_dnn, dtype=float)
+        for counts, color, process_label in stack_components:
+            fraction = np.divide(
+                counts,
+                background_dnn,
+                out=np.zeros_like(counts, dtype=float),
+                where=background_dnn > 0,
+            )
+            ax[2].bar(
+                bin_centers,
+                fraction,
+                bottom=fraction_bottom,
+                width=bin_widths,
+                color=color,
+                label=process_label,
+            )
+            fraction_bottom += fraction
 
-    ax[2].set_ylabel('Proc. frac.', loc='center')
-    ax[2].set_ylim(0, 1)
-    ax[2].tick_params(direction='in', top=True, right=True)
-    ax[2].set_xlabel(label)
+        ax[2].set_ylabel('Proc. frac.', loc='center')
+        ax[2].set_ylim(0, 1)
+    ax[-1].tick_params(direction='in', top=True, right=True)
+    ax[-1].set_xlabel(label)
     ax[0].set_xlim(bins[0], bins[-1])
     _align_closure_ylabels(fig, ax)
 
@@ -641,6 +654,7 @@ def plot_closure_incl(
     label: str,
     grouping = None,
     corr_emb_ff = 1.0,
+    plot_proc_frac=True,
 ):
     hep.style.use(hep.style.CMS)
 
@@ -743,12 +757,12 @@ def plot_closure_incl(
 
 
     fig, ax = plt.subplots(
-        3,
+        3 if plot_proc_frac else 2,
         1,
-        figsize=(11.7, 11.4),
+        figsize=(12, 11.4) if plot_proc_frac else (13, 11.4),
         sharex=True,
         gridspec_kw={
-            'height_ratios': [3, 1, 1],
+            'height_ratios': [3, 1, 1] if plot_proc_frac else [3, 1],
             'hspace': 0.05,
         },
         constrained_layout=True,
@@ -756,10 +770,10 @@ def plot_closure_incl(
 
     stack_components = [
         (histograms['diboson']['counts'], "#94a4a2", 'Diboson'),
-        (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t} \to \tau$'),
         (histograms['ST']['counts'], "#717581", r"Single t"),
         (histograms['DYjets']['counts'], '#3f90da', r'$Z \to \ell \ell$'),
-        (histograms['wjets']['counts'], '#e76300', r"W+jets"),
+        (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t}$'),
+        (histograms['wjets']['counts'], '#e76300', r"W+Jets"),
         (histograms['jet_fakes_dnn']['counts'], "#a96b59", r'Jet $\rightarrow \tau_h$ (QCD)'),
         (histograms['embedding']['counts'], '#ffa90e', r'$\tau$ embedded'),
     ]
@@ -791,13 +805,24 @@ def plot_closure_incl(
         capsize=0,
     )
 
+    ax[0].stairs(
+        background_dnn + err_stat_dnn,
+        bin_edges,
+        baseline=background_dnn - err_stat_dnn,
+        fill=True,
+        color='gray',
+        alpha=0.3,
+        linewidth=0,
+        label='Bkg. Unc. (stat.)',
+    )
+
     ax[0].set_ylabel("Events")
     _format_closure_yaxis(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
     handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper left', ncol=4, frameon=False)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -849,29 +874,30 @@ def plot_closure_incl(
     ax[1].tick_params(direction='in', top=True, right=True)
     ax[1].legend(loc='lower left', bbox_to_anchor=(0.0, 1.02), borderaxespad=0.0, ncol=2, frameon=False)
 
-    # Normalize the model components per bin, leaving empty bins blank.
-    fraction_bottom = np.zeros_like(background_dnn, dtype=float)
-    for counts, color, process_label in stack_components:
-        fraction = np.divide(
-            counts,
-            background_dnn,
-            out=np.zeros_like(counts, dtype=float),
-            where=background_dnn > 0,
-        )
-        ax[2].bar(
-            bin_centers,
-            fraction,
-            bottom=fraction_bottom,
-            width=bin_widths,
-            color=color,
-            label=process_label,
-        )
-        fraction_bottom += fraction
+    if plot_proc_frac:
+        # Normalize the model components per bin, leaving empty bins blank.
+        fraction_bottom = np.zeros_like(background_dnn, dtype=float)
+        for counts, color, process_label in stack_components:
+            fraction = np.divide(
+                counts,
+                background_dnn,
+                out=np.zeros_like(counts, dtype=float),
+                where=background_dnn > 0,
+            )
+            ax[2].bar(
+                bin_centers,
+                fraction,
+                bottom=fraction_bottom,
+                width=bin_widths,
+                color=color,
+                label=process_label,
+            )
+            fraction_bottom += fraction
 
-    ax[2].set_ylabel('Proc. frac.', loc='center')
-    ax[2].set_ylim(0, 1)
-    ax[2].tick_params(direction='in', top=True, right=True)
-    ax[2].set_xlabel(label)
+        ax[2].set_ylabel('Proc. frac.', loc='center')
+        ax[2].set_ylim(0, 1)
+    ax[-1].tick_params(direction='in', top=True, right=True)
+    ax[-1].set_xlabel(label)
     ax[0].set_xlim(bins[0], bins[-1])
     _align_closure_ylabels(fig, ax)
 
@@ -886,6 +912,7 @@ def plot_closure_3split(
     corr_emb_ff = 1.0,
     plot_corr_hline = False,
     AR_comb = False,
+    plot_proc_frac=True,
 ):
     hep.style.use(hep.style.CMS)
 
@@ -993,12 +1020,12 @@ def plot_closure_3split(
     )
 
     fig, ax = plt.subplots(
-        3,
+        3 if plot_proc_frac else 2,
         1,
-        figsize=(11.7, 11.4),
+        figsize=(12, 11.4) if plot_proc_frac else (13, 11.4),
         sharex=True,
         gridspec_kw={
-            'height_ratios': [3, 1, 1],
+            'height_ratios': [3, 1, 1] if plot_proc_frac else [3, 1],
             'hspace': 0.05,
         },
         constrained_layout=True,
@@ -1006,10 +1033,10 @@ def plot_closure_3split(
 
     stack_components = [
         (histograms['diboson']['counts'], "#94a4a2", 'Diboson'),
-        (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t} \to \tau$'),
         (histograms['ST']['counts'], "#717581", r"Single t"),
         (histograms['DYjets']['counts'], '#3f90da', r'$Z \to \ell \ell$'),
-        (histograms['wjets']['counts'], '#e76300', r"W+jets"),
+        (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t}$'),
+        (histograms['wjets']['counts'], '#e76300', r"W+Jets"),
         (histograms['jet_fakes_dnn']['counts'], "#a96b59", r'Jet $\rightarrow \tau_h$ (QCD)'),
         (histograms['embedding']['counts'], '#ffa90e', r'$\tau$ embedded'),
     ]
@@ -1041,13 +1068,24 @@ def plot_closure_3split(
         capsize=0,
     )
 
+    ax[0].stairs(
+        background_dnn + err_stat_dnn,
+        bin_edges,
+        baseline=background_dnn - err_stat_dnn,
+        fill=True,
+        color='gray',
+        alpha=0.3,
+        linewidth=0,
+        label='Bkg. Unc. (stat.)',
+    )
+
     ax[0].set_ylabel("Events")
     _format_closure_yaxis(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
     handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper left', ncol=4, frameon=False)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -1099,29 +1137,30 @@ def plot_closure_3split(
     ax[1].grid(True, linestyle=':', alpha=0.7)
     ax[1].tick_params(direction='in', top=True, right=True)
     ax[1].legend(loc='lower left', bbox_to_anchor=(0.0, 1.02), borderaxespad=0.0, ncol=2, frameon=False)
-    # Normalize the model components per bin, leaving empty bins blank.
-    fraction_bottom = np.zeros_like(background_dnn, dtype=float)
-    for counts, color, process_label in stack_components:
-        fraction = np.divide(
-            counts,
-            background_dnn,
-            out=np.zeros_like(counts, dtype=float),
-            where=background_dnn > 0,
-        )
-        ax[2].bar(
-            bin_centers,
-            fraction,
-            bottom=fraction_bottom,
-            width=bin_widths,
-            color=color,
-            label=process_label,
-        )
-        fraction_bottom += fraction
+    if plot_proc_frac:
+        # Normalize the model components per bin, leaving empty bins blank.
+        fraction_bottom = np.zeros_like(background_dnn, dtype=float)
+        for counts, color, process_label in stack_components:
+            fraction = np.divide(
+                counts,
+                background_dnn,
+                out=np.zeros_like(counts, dtype=float),
+                where=background_dnn > 0,
+            )
+            ax[2].bar(
+                bin_centers,
+                fraction,
+                bottom=fraction_bottom,
+                width=bin_widths,
+                color=color,
+                label=process_label,
+            )
+            fraction_bottom += fraction
 
-    ax[2].set_ylabel('Proc. frac.', loc='center')
-    ax[2].set_ylim(0, 1)
-    ax[2].tick_params(direction='in', top=True, right=True)
-    ax[2].set_xlabel(label)
+        ax[2].set_ylabel('Proc. frac.', loc='center')
+        ax[2].set_ylim(0, 1)
+    ax[-1].tick_params(direction='in', top=True, right=True)
+    ax[-1].set_xlabel(label)
     ax[0].set_xlim(bins[0], bins[-1])
     _align_closure_ylabels(fig, ax)
 
@@ -1134,6 +1173,7 @@ def plot_closure_MC(
     label: str,
     embedding = True,
     yield_corr = 1.0,
+    plot_proc_frac=True,
 ):
     hep.style.use(hep.style.CMS)
 
@@ -1258,12 +1298,12 @@ def plot_closure_MC(
     )
 
     fig, ax = plt.subplots(
-        3,
+        3 if plot_proc_frac else 2,
         1,
-        figsize=(11.7, 11.4),
+        figsize=(12, 11.4) if plot_proc_frac else (13, 11.4),
         sharex=True,
         gridspec_kw={
-            'height_ratios': [3, 1, 1],
+            'height_ratios': [3, 1, 1] if plot_proc_frac else [3, 1],
             'hspace': 0.05,
         },
         constrained_layout=True,
@@ -1272,20 +1312,20 @@ def plot_closure_MC(
     if embedding:
         stack_components = [
             (histograms['diboson']['counts'], "#94a4a2", 'Diboson'),
-            (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t} \to \tau$'),
             (histograms['ST']['counts'], "#717581", r"Single t"),
             (histograms['DYjets']['counts'], '#3f90da', r'$Z \to \ell \ell$'),
-            (histograms['wjets']['counts'], '#e76300', r"W+jets"),
+            (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t}$'),
+            (histograms['wjets']['counts'], '#e76300', r"W+Jets"),
             (histograms['qcd']['counts'], "#b9ac70", r'QCD multijet'),
             (histograms['embedding']['counts'], '#ffa90e', r'$\tau$ embedded'),
         ]
     else:
         stack_components = [
                 (histograms['diboson']['counts'], "#94a4a2", 'Diboson'),
-                (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t} \to \tau$'),
                 (histograms['ST']['counts'], "#717581", r"Single t"),
                 (histograms['DY_jets_JL']['counts'], '#3f90da', r'$Z \to \ell \ell$'),
-                (histograms['wjets']['counts'], '#e76300', r"W+jets"),
+                (histograms['ttbar']['counts'], '#832db6', r'$t\bar{t}$'),
+                (histograms['wjets']['counts'], '#e76300', r"W+Jets"),
                 (histograms['qcd']['counts'], "#b9ac70", r'QCD multijet'),
                 (histograms['DY_jets_T']['counts'], '#ffa90e', r'$Z \to \tau \tau$'),
             ]
@@ -1317,13 +1357,24 @@ def plot_closure_MC(
         capsize=0,
     )
 
+    ax[0].stairs(
+        background_dnn + err_stat_dnn,
+        bin_edges,
+        baseline=background_dnn - err_stat_dnn,
+        fill=True,
+        color='gray',
+        alpha=0.3,
+        linewidth=0,
+        label='Bkg. Unc. (stat.)',
+    )
+
     ax[0].set_ylabel("Events")
     _format_closure_yaxis(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
     handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper left', ncol=4, frameon=False)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -1375,29 +1426,30 @@ def plot_closure_MC(
     ax[1].tick_params(direction='in', top=True, right=True)
     ax[1].legend(loc='lower left', bbox_to_anchor=(0.0, 1.02), borderaxespad=0.0, ncol=2, frameon=False)
 
-    # Normalize the model components per bin, leaving empty bins blank.
-    fraction_bottom = np.zeros_like(background_dnn, dtype=float)
-    for counts, color, process_label in stack_components:
-        fraction = np.divide(
-            counts,
-            background_dnn,
-            out=np.zeros_like(counts, dtype=float),
-            where=background_dnn > 0,
-        )
-        ax[2].bar(
-            bin_centers,
-            fraction,
-            bottom=fraction_bottom,
-            width=bin_widths,
-            color=color,
-            label=process_label,
-        )
-        fraction_bottom += fraction
+    if plot_proc_frac:
+        # Normalize the model components per bin, leaving empty bins blank.
+        fraction_bottom = np.zeros_like(background_dnn, dtype=float)
+        for counts, color, process_label in stack_components:
+            fraction = np.divide(
+                counts,
+                background_dnn,
+                out=np.zeros_like(counts, dtype=float),
+                where=background_dnn > 0,
+            )
+            ax[2].bar(
+                bin_centers,
+                fraction,
+                bottom=fraction_bottom,
+                width=bin_widths,
+                color=color,
+                label=process_label,
+            )
+            fraction_bottom += fraction
 
-    ax[2].set_ylabel('Proc. frac.', loc='center')
-    ax[2].set_ylim(0, 1)
-    ax[2].tick_params(direction='in', top=True, right=True)
-    ax[2].set_xlabel(label)
+        ax[2].set_ylabel('Proc. frac.', loc='center')
+        ax[2].set_ylim(0, 1)
+    ax[-1].tick_params(direction='in', top=True, right=True)
+    ax[-1].set_xlabel(label)
     ax[0].set_xlim(bins[0], bins[-1])
     _align_closure_ylabels(fig, ax)
 
@@ -2566,8 +2618,9 @@ def plot_fake_factors_in_dr_grouped(df, category_title, grouping='tau_decaymode'
     if mode=='nf' or mode=='classic':
         return None, None
 
-    if corr: corr = '_corr'
-    else: corr = ''
+    #if corr: corr = '_corr'
+    #else: corr = ''
+    corr = ''
 
     if grouping == 'tau_decaymode':
         ff_tau1 = f'ff_DR_dnn_tau1_tau_dm{corr}'

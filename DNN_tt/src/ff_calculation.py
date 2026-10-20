@@ -14,7 +14,7 @@ from classes.Loading import load_config, load_variables, load_data
 from classes.FF_calculation import calculate_fake_factors_ungrouped, calculate_fake_factors_grouped
 from classes.FF_calculation import calculate_fake_factors_incl_ungrouped, calculate_fake_factors_incl_grouped
 from classes.FF_calculation import calculate_fake_factors_3split_ungrouped, calculate_fake_factor_frac_3split, calculate_fake_factors_grouped_3split
-from classes.FF_calculation import calculate_fake_factor_classic, calculate_fake_factor_frac, calculate_fake_factor_classic_jvsg
+from classes.FF_calculation import calculate_fake_factor_classic, calculate_fake_factor_frac, calculate_fake_factor_classic_jvsg, apply_correction
 
 
 SEED = 42
@@ -183,12 +183,24 @@ def main():
                 output_suffix = name,
             )
 
-            logger.info("Applying fake factor fractions...")
+            
             if args.AR_comb:
                 ar = df.AR_comb
                 ar1, ar2 = ar, ar
             else:
                 ar1, ar2 = df.AR_tau1, df.AR_tau2
+
+            if args.frac == 'global':
+                logger.info("Applying fake factor corrections...")
+                apply_correction(
+                    df=df,
+                    df1=ar1,
+                    df2=ar2,
+                    grouping=name,
+                    correction=args.correction,
+                )
+
+            logger.info("Applying fake factor fractions...")
             calculate_fake_factor_frac(
                 df=df,
                 df1=ar1,

@@ -32,7 +32,7 @@ logger = setup_logging(logger=logging.getLogger(__name__))
 SEED = 42
 
 class Args(Tap):
-    model_mode: Literal['grouped_njets_split', 'single_nf', 'conditional_nf'] = 'single_nf'  # Same default as plot_results_njets.py.
+    model_mode: Literal['grouped_njets_split', 'single_nf', 'conditional_nf'] = 'conditional_nf'  # Same default as plot_results_njets.py.
     training_tag: str = ''  # Empty resolves the same training as plot_results_njets.py; use DNNplotting for that explicit checkpoint.
     classifier_training_tag: str = ''  # Optional classifier training folder suffix after 'training_'. Empty -> pick most recent.
     classifier_hidden_layers: int = 2  # Binary-classifier selection helper: pick the most recent training with this number of hidden layers.

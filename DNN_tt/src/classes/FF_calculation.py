@@ -291,6 +291,91 @@ def calculate_fake_factors_grouped(
         fake_factor_tau2 = np.clip(fake_factor_tau2, 0, 3)
         ar2[f"ff_dnn_tau2{suffix}_raw"] = fake_factor_tau2
 
+def apply_correction(
+        df,
+        df1,
+        df2,
+        grouping = None,
+        correction = "non_closure",
+):
+    '''
+    Applying fraction factor to FF for tau split.
+
+    :fraction: "global" (factor 1/2), "pt_binned", or "DNN".
+    DNN fractions use one classifier for tau_dm with both decay modes as
+    inputs and tau_dm DR weights; njets uses a classifier per jet category.
+    '''
+    _df = df.copy()
+    _df1 = df1.copy()
+    _df2 = df2.copy()
+
+    if grouping is None:
+        ff_tau1 = "ff_dnn_tau1_raw"
+        ff1_corr = "ff_dnn_tau1_corr_raw"
+        ff_tau2 = "ff_dnn_tau2_raw"
+        ff2_corr = "ff_dnn_tau2_corr_raw"
+    elif grouping == 'tau_dm':
+        ff_tau1 = "ff_dnn_tau1_tau_dm_raw"
+        ff1_corr = "ff_dnn_tau1_tau_dm_corr_raw"
+        ff_tau2 = "ff_dnn_tau2_tau_dm_raw"
+        ff2_corr = "ff_dnn_tau2_tau_dm_corr_raw"
+    elif grouping == 'njets':
+        ff_tau1 = "ff_dnn_tau1_njets_raw"
+        ff1_corr = "ff_dnn_tau1_njets_corr_raw"
+        ff_tau2 = "ff_dnn_tau2_njets_raw"
+        ff2_corr = "ff_dnn_tau2_njets_corr_raw"
+
+    corr = cr.CorrectionSet.from_file('/work/tapp/TauFF/ClassicFF/TauFakeFactors/workdir/dnnFF_2018_tt/2018/FF_corrections_tt_chain_DR_SR.json.gz')
+
+    if correction == "both":
+        _df1["tau1_corrected_dnn_ff"] = _df1[ff_tau1] * evaluate_compound_ff_correction(
+            corr,
+            "QCD_compound_correction",
+            _df1,
+        ) * corr["QCD_DR_SR_correction"].evaluate(
+            _df1.pt_tt,
+            _df1.njets,
+            "nominal",
+        )        
+
+        _df2["tau2_corrected_dnn_ff"] = _df2[ff_tau2] * evaluate_compound_ff_correction(
+            corr,
+            "QCD_subleading_compound_correction",
+            _df2,
+        ) * corr["QCD_subleading_DR_SR_correction"].evaluate(
+            _df2.pt_tt,
+            _df2.njets,
+            "nominal",
+        )
+    elif correction == "drsr":
+        _df1["tau1_corrected_dnn_ff"] = _df1[ff_tau1] * corr["QCD_DR_SR_correction"].evaluate(
+                    _df1.pt_tt,
+                    _df1.njets,
+                    "nominal",
+                )
+
+        _df2["tau2_corrected_dnn_ff"] = _df2[ff_tau2] * corr["QCD_subleading_DR_SR_correction"].evaluate(
+            _df2.pt_tt,
+            _df2.njets,
+            "nominal",
+        )
+    elif correction == 'non_closure':
+        _df1["tau1_corrected_dnn_ff"] = _df1[ff_tau1] * evaluate_compound_ff_correction(
+            corr,
+            "QCD_compound_correction",
+            _df1,
+        )
+
+        _df2["tau2_corrected_dnn_ff"] = _df2[ff_tau2] * evaluate_compound_ff_correction(
+            corr,
+            "QCD_subleading_compound_correction",
+            _df2,
+        )
+
+    df1[ff1_corr] = _df1['tau1_corrected_dnn_ff']
+    df2[ff2_corr] = _df2['tau2_corrected_dnn_ff']
+
+
 def calculate_fake_factor_frac(
         df,
         df1,
@@ -317,16 +402,27 @@ def calculate_fake_factor_frac(
     if grouping is None:
         ff_tau1 = "ff_dnn_tau1_raw"
         ff_tau2 = "ff_dnn_tau2_raw"
+        ff1_corr = "ff_dnn_tau1_corr_raw"
+        ff2_corr = "ff_dnn_tau2_corr_raw"
     elif grouping == 'tau_dm':
         ff_tau1 = "ff_dnn_tau1_tau_dm_raw"
         ff_tau2 = "ff_dnn_tau2_tau_dm_raw"
+        ff1_corr = "ff_dnn_tau1_tau_dm_corr_raw"
+        ff2_corr = "ff_dnn_tau2_tau_dm_corr_raw"
     elif grouping == 'njets':
         ff_tau1 = "ff_dnn_tau1_njets_raw"
         ff_tau2 = "ff_dnn_tau2_njets_raw"
+        ff1_corr = "ff_dnn_tau1_njets_corr_raw"
+        ff2_corr = "ff_dnn_tau2_njets_corr_raw"
 
     if fraction == "global":
+
         df1[ff_tau1.removesuffix('_raw')] = 0.5 * _df1[ff_tau1]
         df2[ff_tau2.removesuffix('_raw')] = 0.5 * _df2[ff_tau2]
+
+        if grouping is not None:
+            df1[ff1_corr.removesuffix('_raw')] = 0.5 * _df1[ff1_corr]
+            df2[ff2_corr.removesuffix('_raw')] = 0.5 * _df2[ff2_corr]
 
     elif fraction == "pt_binned":
         suffix = "" if grouping is None else f"_{grouping}"

@@ -44,14 +44,16 @@ class Args(Tap):
 
     mode: Literal['dnn', 'nf', 'classic'] = 'dnn' # nf and classic only with taus = split
     vars: Literal['small', 'large'] = 'large' # small: use small set of variables | large: use large set of variables
-    corrected: bool = False # classic FF with or without non-closure/DRSR correction
+    corrected: bool = True # classic/dnn FF with or without non-closure/DRSR correction
 
     wo_train: bool = False
 
-    closure_DR: bool = True
+    closure_DR: bool = False
     FF_dist: bool = False
     frac: Literal['global', 'pt_binned', 'DNN'] = 'global' # global: use global fraction | pt_binned: use pt-binned fraction | DNN: use DNN-based fraction
     closure_AR: bool = True
+
+    plot_proc_frac: bool = False # show the process-fraction panel in closure plots
     
 
 args = Args().parse_args()
@@ -232,7 +234,8 @@ def main():
                     bins = bins,
                     label = label,
                     embedding=True,
-                    yield_corr=1.37
+                    yield_corr=1.37,
+                    plot_proc_frac=args.plot_proc_frac,
                 )
 
             mc_dir = PLOTS_DIR / 'without_FF' / 'control_plots' / 'MC_embedding'
@@ -255,7 +258,8 @@ def main():
                     bins = bins,
                     label = label,
                     embedding=False,
-                    yield_corr=1.37
+                    yield_corr=1.37,
+                    plot_proc_frac=args.plot_proc_frac,
                 )
 
             mc_dir = PLOTS_DIR / 'without_FF' / 'control_plots' / 'MC_only'
@@ -286,7 +290,7 @@ def main():
         #exit()
 
         # ----- Closure plots in DR -----
-        if args.closure_DR and args.mode=='dnn':
+        if args.closure_DR and args.mode=='dnn' and not args.corrected:
             for grouping in PLOT_GROUPINGS:
                 for var in variables:
                     bins, label = get_bins_and_label(var)
@@ -362,7 +366,7 @@ def main():
                     category_title=f'split in {grouping}',
                     grouping=grouping,
                     mode=args.mode,
-                    corr=args.corrected,
+                    corr=False,
                 )
                 if fig_dr is not None:
                     fig_dr.savefig(PLOTS_DIR / 'tau_split' / 'FF_distribution_DR' / grouping / f'{args.frac}_fraction'/ corr_dir / f'plot_ff_DR_splitTaus.png', dpi=150, bbox_inches='tight')
@@ -376,7 +380,7 @@ def main():
                     df=df,
                     category_title=f'split in {grouping}',
                     grouping=grouping,
-                    clipped=False,
+                    clipped=True,
                     mode=args.mode,
                     corr=args.corrected,
                 )
@@ -507,6 +511,7 @@ def main():
                         AR_comb=args.AR_comb,
                         mode=args.mode,
                         corr=args.corrected,
+                        plot_proc_frac=args.plot_proc_frac,
                     )
                 
                 if fig is not None:
@@ -529,6 +534,7 @@ def main():
                         AR_comb = args.AR_comb,
                         mode = args.mode,
                         corr=args.corrected,
+                        plot_proc_frac=args.plot_proc_frac,
                     )
                 
                 if fig is not None:
@@ -737,6 +743,7 @@ def main():
                         mode=args.mode,
                         clipped=False,
                         corr=args.corrected,
+                        plot_proc_frac=args.plot_proc_frac,
                     )
                 
                 if fig is not None:
@@ -948,6 +955,7 @@ def main():
                             label = label,
                             grouping = None,
                             AR_comb=args.AR_comb,
+                            plot_proc_frac=args.plot_proc_frac,
                         )
                     
                     if fig is not None:
@@ -1142,6 +1150,7 @@ def main():
                         label = label,
                         grouping = 'njets',
                         AR_comb=args.AR_comb,
+                        plot_proc_frac=args.plot_proc_frac,
                     )
                 
                 if fig is not None:
@@ -1216,7 +1225,8 @@ def main():
                         var = var,
                         bins = bins,
                         label = label,
-                        grouping = 'njets'
+                        grouping = 'njets',
+                        plot_proc_frac=args.plot_proc_frac,
                     )
                 
                 if fig is not None:
@@ -1288,7 +1298,8 @@ def main():
                         var = var,
                         bins = bins,
                         label = label,
-                        grouping = None
+                        grouping = None,
+                        plot_proc_frac=args.plot_proc_frac,
                     )
                 
                 if fig is not None:
