@@ -1162,8 +1162,8 @@ def calculate_fake_factor_classic(
     
     _df1 = df.AR_tau1.copy()
     _df2 = df.AR_tau2.copy()
-    ff = cr.CorrectionSet.from_file('/work/tapp/TauFF/ClassicFF/TauFakeFactors/workdir/classicFF_2018_tt/2018/fake_factors_tt.json.gz')
-    corr = cr.CorrectionSet.from_file('/work/tapp/TauFF/ClassicFF/TauFakeFactors/workdir/classicFF_2018_tt/2018/FF_corrections_tt_chain_DR_SR.json.gz')
+    ff = cr.CorrectionSet.from_file('/work/tapp/TauFF/ClassicFF/TauFakeFactors/workdir/classicFF_2018_tt_autobinned/2018/fake_factors_tt.json.gz')
+    corr = cr.CorrectionSet.from_file('/work/tapp/TauFF/ClassicFF/TauFakeFactors/workdir/classicFF_2018_tt_autobinned/2018/FF_corrections_tt_chain_DR_SR.json.gz')
     
     frac1 = ff['process_fractions']
     frac2 = ff['process_fractions_subleading']
@@ -1272,17 +1272,24 @@ def evaluate_compound_ff_correction(correction_set, compound_name: str, df: pd.D
         'tau_decaymode_2': df.tau_decaymode_2,
         'eta_1': df.eta_1,
         'eta_2': df.eta_2,
+        'eta_fastmtt': df.eta_fastmtt,
         'jeta_1': df.jeta_1,
         'jeta_2': df.jeta_2,
         'jpt_1': df.jpt_1,
         'jpt_2': df.jpt_2,
         'deltaR_ditaupair': df.deltaR_ditaupair,
         'deltaR_1j1': df.deltaR_1j1,
+        'deltaR_2j1': df.deltaR_2j1,
         'deltaR_12j1': df.deltaR_12j1,
+        'pt_1': df.pt_1,
+        'pt_2': df.pt_2,
+        'pt_dijet': df.pt_dijet,
         'pt_ttjj': df.pt_ttjj,
+        'pt_tt': df.pt_tt,
         'mass_1': df.mass_1,
         'mass_2': df.mass_2,
         'mt_tot': df.mt_tot,
+        'm_fastmtt': df.m_fastmtt,
         'm_vis': df.m_vis,
         'iso_1': df.iso_1,
         'iso_2': df.iso_2,

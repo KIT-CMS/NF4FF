@@ -42,9 +42,9 @@ class Args(Tap):
     closure_MC: bool = False
     classic_jvsg: bool = False
 
-    mode: Literal['dnn', 'nf', 'classic'] = 'dnn' # nf and classic only with taus = split
+    mode: Literal['dnn', 'nf', 'classic'] = 'nf' # nf and classic only with taus = split
     vars: Literal['small', 'large'] = 'large' # small: use small set of variables | large: use large set of variables
-    corrected: bool = True # classic/dnn FF with or without non-closure/DRSR correction
+    corrected: bool = False # classic/dnn FF with or without non-closure/DRSR correction
 
     wo_train: bool = False
 
