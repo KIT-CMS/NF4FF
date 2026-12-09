@@ -57,8 +57,8 @@ class Args(Tap):
     classifier_training_tag: str = ''  # Optional classifier training folder suffix after 'training_'. Empty -> pick most recent.
     classifier_hidden_layers: int = 2  # Binary-classifier selection helper: pick the most recent training with this number of hidden layers.
     plot_training_diagnostics: bool = False   # Plot training loss / learning-rate / time-per-epoch curves.
-    plot_nf_sampling: bool = False           # Plot NF-sampled vs data histograms in training variables.
-    plot_ff_results: bool = True             # Plot fake-factor comparison stacks for each njets category.
+    plot_nf_sampling: bool = True           # Plot NF-sampled vs data histograms in training variables.
+    plot_ff_results: bool = False             # Plot fake-factor comparison stacks for each njets category.
     plot_ff_values: bool = False             # Plot FF values in histogram
     plot_ar_data_with_clipping: bool = False  # Plot AR data with both kept and excluded events (by clipping mask).
     plot_taylor_coefficients: bool = False   # Compute and plot first-order Taylor coefficients (mean |d log p/d x_i|). Slow — needs a backward pass.
@@ -1368,10 +1368,10 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
     sr_data = sr_data[(sr_data.process == 0) & (sr_data.SS == True)].copy()
 
     panel_specs = [
-        ("Tau 1 AR-like", tau1_ar_data, model_AR_like_tau1, '#d62728', 'tau1_arlike'),
-        ("Tau 2 AR-like", tau2_ar_data, model_AR_like_tau2, '#2ca02c', 'tau2_arlike'),
-        ("Tau 1 SR-like", sr_data, model_SR_like_tau1, '#ff7f0e', 'tau1_srlike'),
-        ("Tau 2 SR-like", sr_data, model_SR_like_tau2, '#1f77b4', 'tau2_srlike'),
+        (r"AR'$_1$", tau1_ar_data, model_AR_like_tau1, '#d62728', 'tau1_arlike'),
+        (r"AR'$_2$", tau2_ar_data, model_AR_like_tau2, '#2ca02c', 'tau2_arlike'),
+        (r"SR'$_1$", sr_data, model_SR_like_tau1, '#ff7f0e', 'tau1_srlike'),
+        (r"SR'$_2$", sr_data, model_SR_like_tau2, '#1f77b4', 'tau2_srlike'),
     ]
     
     n_samples = 100000
@@ -1465,11 +1465,11 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
             axis.set_xlim(float(bins[0]), float(bins[-1]))
             axis.set_ylim(top=5*np.max([np.max(n_sample), np.max(n_data)]))
 
-        fig.suptitle(
-            f'NF sampled vs data ({category_name}, {njets_title})\nTraining variable: {labels.get(var, var)}',
-            fontsize=28,
-            y=1.01,
-        )
+        #fig.suptitle(
+        #    f'NF sampled vs data ({category_name}, {njets_title})\nTraining variable: {labels.get(var, var)}',
+        #    fontsize=28,
+        #    y=1.01,
+        #)
         fig.tight_layout()
         fig.savefig(sampling_plot_dir / f'nf_sample_vs_data_{var}.png', bbox_inches='tight')
         fig.savefig(sampling_plot_dir / f'nf_sample_vs_data_{var}.pdf', bbox_inches='tight')

@@ -17,4 +17,6 @@ variables_52: ['pt_2', 'm_vis', 'pt_vis', 'met', 'pt_tt']
 
 #without angles
 #called 101 at the moment
-variables_101: ['pt_1', 'pt_2', 'm_vis', 'pt_vis', 'met', 'pt_tt', mt_1, mt_2, mt_tot, metphi] 
+variables_101: ['pt_1', 'pt_2', 'm_vis', 'pt_vis', 'met', 'pt_tt', mt_1, mt_2, mt_tot, metphi]
+
+variables_8: ['pt_1', 'pt_2', 'm_vis', 'pt_vis', 'met', 'pt_tt', mt_tot, 'deltaR_ditaupair']

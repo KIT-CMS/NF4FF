@@ -55,6 +55,7 @@ def load_model_config(path: str) -> ModelConfig:
         hidden_dims=model_cfg["hidden_dims"],
         s_scale=model_cfg["s_scale"],
         use_cut_preprocessing=model_cfg.get("use_cut_preprocessing", True),
+        cut_preprocessing_index=model_cfg.get("cut_preprocessing_index", (0, 1)),
         cut_preprocessing_thresholds=tuple(model_cfg.get("cut_preprocessing_thresholds", [33.0, 30.0])),
         cut_preprocessing_epsilon=model_cfg.get("cut_preprocessing_epsilon", 1e-6),
         use_tail_preprocessing=model_cfg.get("use_tail_preprocessing", False),
@@ -86,6 +87,7 @@ def load_flow(
         hidden_dims=(cfg.hidden_dims,),
         s_scale=cfg.s_scale,
         use_cut_preprocessing=cfg.use_cut_preprocessing,
+        cut_preprocessing_index=cfg.cut_preprocessing_index,
         cut_preprocessing_thresholds=cfg.cut_preprocessing_thresholds,
         cut_preprocessing_epsilon=cfg.cut_preprocessing_epsilon,
         use_tail_preprocessing=cfg.use_tail_preprocessing,
@@ -125,6 +127,7 @@ def load_conditional_flow(
         hidden_dims=(cfg.hidden_dims,),
         s_scale=cfg.s_scale,
         use_cut_preprocessing=cfg.use_cut_preprocessing,
+        cut_preprocessing_index=cfg.cut_preprocessing_index,
         cut_preprocessing_thresholds=cfg.cut_preprocessing_thresholds,
         cut_preprocessing_epsilon=cfg.cut_preprocessing_epsilon,
         use_tail_preprocessing=cfg.use_tail_preprocessing,
@@ -170,6 +173,7 @@ def load_grouped_nf_router(
     model_config = config["model"]
     cut_preprocessing_kwargs = {
         "use_cut_preprocessing": model_config.get("use_cut_preprocessing", True),
+        "cut_preprocessing_index": model_config.get("cut_preprocessing_index", (0, 1)),
         "cut_preprocessing_thresholds": tuple(model_config.get("cut_preprocessing_thresholds", [33.0, 30.0])),
         "cut_preprocessing_epsilon": model_config.get("cut_preprocessing_epsilon", 1e-6),
         "use_tail_preprocessing": model_config.get("use_tail_preprocessing", False),

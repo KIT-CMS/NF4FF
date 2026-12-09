@@ -49,7 +49,7 @@ class Args(Tap):
     wo_train: bool = False
 
     closure_DR: bool = False
-    FF_dist: bool = False
+    FF_dist: bool = True
     frac: Literal['global', 'pt_binned', 'DNN'] = 'global' # global: use global fraction | pt_binned: use pt-binned fraction | DNN: use DNN-based fraction
     closure_AR: bool = True
 
@@ -380,7 +380,7 @@ def main():
                     df=df,
                     category_title=f'split in {grouping}',
                     grouping=grouping,
-                    clipped=True,
+                    clipped=False,
                     mode=args.mode,
                     corr=args.corrected,
                 )

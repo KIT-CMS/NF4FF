@@ -37,7 +37,7 @@ class Args(Tap):
     AR_comb: bool = False                                                              
     
     classic: bool = False
-    correction: Literal['both', 'non_closure', 'drsr'] = 'both'
+    correction: Literal['both', 'non_closure', 'drsr'] = 'non_closure'
 
 args = Args().parse_args()
 

@@ -2,6 +2,7 @@ import math
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.transforms import blended_transform_factory
+from matplotlib.ticker import FuncFormatter
 import mplhep as hep
 from collections.abc import Iterable
 
@@ -12,20 +13,28 @@ from classes.NeuralNetworks import load_model, FoldCombinedDNN
 from classes.DataHandling import test_data
 from classes.Yield_correction_qcd import calculate_qcd_yield_corrections
 
-def _format_closure_yaxis(ax):
-    """Use scientific notation for event counts."""
+def _format_x_tick(value, position):
+    """Show at most two decimal places without trailing zeros or negative zero."""
+    label = f"{value:.2f}".rstrip('0').rstrip('.')
+    return '0' if label == '-0' else label
+
+
+def _format_event_axes(ax):
+    """Limit x decimals and place the scientific y multiplier left of the title."""
+    ax.xaxis.set_major_formatter(FuncFormatter(_format_x_tick))
     ax.ticklabel_format(axis='y', style='sci', scilimits=(0, 0), useMathText=True, useOffset=False)
-
-
-def _align_closure_ylabels(fig, axes):
-    """Keep panel labels aligned and left of the scientific-notation multiplier."""
-    tick_label = axes[0].get_yticklabels()[0]
-    offset = axes[0].yaxis.get_offset_text()
+    tick_label = ax.get_yticklabels()[0]
+    offset = ax.yaxis.get_offset_text()
     # Match tick-label x positioning while retaining the exponent's vertical position.
     offset.set(
         x=tick_label.get_position()[0], ha='right',
         transform=blended_transform_factory(tick_label.get_transform(), offset.get_transform()),
     )
+    ax.yaxis.labelpad = 15
+
+
+def _align_closure_ylabels(fig, axes):
+    """Keep panel labels aligned and left of the scientific-notation multiplier."""
     for ax in axes:
         ax.yaxis.labelpad = 15
     fig.align_ylabels(axes)
@@ -361,7 +370,7 @@ def estimate_qcd_SS(
         qcd_var = variance['data'] + variance['diboson'] + variance['DYjets'] + variance['ST'] + variance['ttbar'] + variance['wjets']
 
     yield_corr = calculate_qcd_yield_corrections(df, list_processes[1:])
-    #print(yield_corr)
+    print(yield_corr)
     qcd = yield_corr * qcd_counts
     var_qcd  = qcd_var
 
@@ -558,12 +567,12 @@ def plot_closure(
     )
 
     ax[0].set_ylabel("Events")
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
-    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
+    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=3)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=3, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -817,12 +826,12 @@ def plot_closure_incl(
     )
 
     ax[0].set_ylabel("Events")
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
-    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
+    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=3)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=3, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -1080,12 +1089,12 @@ def plot_closure_3split(
     )
 
     ax[0].set_ylabel("Events")
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
-    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
+    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=3)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=3, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -1369,12 +1378,12 @@ def plot_closure_MC(
     )
 
     ax[0].set_ylabel("Events")
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     handles, labels = ax[0].get_legend_handles_labels()
     handles = handles[::-1]
     labels = labels[::-1]
-    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=4)
-    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=4, frameon=False)
+    handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=3)
+    ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=3, frameon=False)
     adjust_ylim_for_legend(ax[0])
     ax[0].tick_params(direction='in', top=True, right=True)
 
@@ -1489,6 +1498,7 @@ def plot_fake_factors(
 
     n = ax[0].hist(df.data.AR_tau1[ff_dnn_tau1], bins=bins_tau1, histtype = 'step', linewidth = 2, label='Tau 1')
     ax[0].set_ylabel("Events")
+    _format_event_axes(ax[0])
     ax[0].legend()
     ax[0].set_ylim(top=1.2*np.max(n[0]))
 
@@ -1498,6 +1508,7 @@ def plot_fake_factors(
     CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
     ax[1].set_ylabel('Events')
+    _format_event_axes(ax[1])
     ax[1].hist(df.data.AR_tau2[ff_dnn_tau2], bins=bins_tau2, histtype = 'step', linewidth = 2, label="Tau 2")
     ax[1].set_xlabel("fake_factor")
     ax[1].legend()
@@ -1546,6 +1557,7 @@ def plot_fake_factors_combTaus(
     ax.stairs(n, binedges, linewidth=2, label=r'Combined $\tau_h$: incl')
 
     ax.set_ylabel('Events')
+    _format_event_axes(ax)
     ax.set_xlabel("fake_factor")
     ax.set_ylim(top=1.2*np.max(n))
     ax.legend()
@@ -1577,6 +1589,7 @@ def plot_fake_factors_incl(
 
     n = ax.hist(df.data.AR[ff_dnn], bins=bins, histtype = 'step', linewidth = 2, label='Tau incl.')
     ax.set_ylabel('Events')
+    _format_event_axes(ax)
     ax.set_xlabel("fake_factor")
     ax.set_ylim(top=1.2*np.max(n[0]))
     ax.legend()
@@ -1624,6 +1637,7 @@ def plot_fake_factors_3split(
         n2 = ax.hist(frame_tau2[ff_dnn_2], bins=bins_tau2, histtype = 'step', linewidth = 2, label=r'$F_F$ AR 2')
         n3 = ax.hist(frame_tau3[ff_dnn_3], bins=bins_tau3, histtype = 'step', linewidth = 2, label=r'$F_F$ AR 3')
         ax.set_ylabel("Events")
+        _format_event_axes(ax)
         ax.set_xlabel("fake_factor")
         ax.legend()
         ax.set_ylim(top=1.2*np.max([np.max(n1[0]), np.max(n2[0]), np.max(n3[0])]))
@@ -1637,6 +1651,7 @@ def plot_fake_factors_3split(
 
         n = ax[0].hist(frame_tau1[ff_dnn_1], bins=bins_tau1, histtype = 'step', linewidth = 2, label=r'$F_F$ AR 1')
         ax[0].set_ylabel("Events")
+        _format_event_axes(ax[0])
         ax[0].legend()
         ax[0].set_ylim(top=1.2*np.max(n[0]))
 
@@ -1646,10 +1661,12 @@ def plot_fake_factors_3split(
         CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
         ax[1].set_ylabel('Events')
+        _format_event_axes(ax[1])
         ax[1].hist(frame_tau2[ff_dnn_2], bins=bins_tau2, histtype = 'step', linewidth = 2, label=r'$F_F$ AR 2')
         ax[1].legend()
 
         ax[2].hist(frame_tau3[ff_dnn_3], bins=bins_tau3, histtype = 'step', linewidth = 2, label=r'$F_F$ AR 3')
+        _format_event_axes(ax[2])
         ax[2].set_xlabel("fake_factor")
         ax[2].legend()
     return fig, ax
@@ -1704,6 +1721,7 @@ def plot_fake_factors_combTaus_3split(
     ax.stairs(n, binedges, linewidth=2, label=r'Combined $\tau_h$: incl')
 
     ax.set_ylabel('Events')
+    _format_event_axes(ax)
     ax.set_xlabel("fake_factor")
     ax.set_ylim(top=1.2*np.max(n))
     ax.legend()
@@ -1761,6 +1779,7 @@ def plot_classic_fake_factors(
         print(f'short = {short} is not implmented. Use either jv or sg')
 
     ax[0].set_ylabel("Events")
+    _format_event_axes(ax[0])
     ax[0].legend()
     ax[0].set_ylim(0, 1.2*np.max(n[0]))
 
@@ -1770,6 +1789,7 @@ def plot_classic_fake_factors(
     CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
     ax[1].set_ylabel('Events')
+    _format_event_axes(ax[1])
     ax[1].set_xlabel("fake_factor")
     ax[1].legend()
     return fig, ax
@@ -1789,6 +1809,7 @@ def plot_fake_factors_in_DR(
 	ax[0].hist(df.data.AR_like_wjets.ff_dnn_wjets[df.data.AR_like_wjets.tau_decaymode_2 == 10], bins=bins_wjets, histtype = 'step', ls = '--', label='Wjets: t_dm = 10')
 	ax[0].hist(df.data.AR_like_wjets.ff_dnn_wjets[df.data.AR_like_wjets.tau_decaymode_2 == 11], bins=bins_wjets, histtype = 'step', ls = '--', label='Wjets: t_dm = 11')
 	ax[0].set_ylabel("Events")
+	_format_event_axes(ax[0])
 	ax[0].legend()
 	ax[0].set_ylim(0, 20000)
 
@@ -1798,6 +1819,7 @@ def plot_fake_factors_in_DR(
 	CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
 	ax[1].set_ylabel('Events')
+	_format_event_axes(ax[1])
 	ax[1].hist(df.data.AR_like_qcd.ff_dnn_qcd, bins=bins_qcd, histtype = 'step', linewidth = 2, label="QCD: t_dm: incl")
 	ax[1].hist(df.data.AR_like_qcd.ff_dnn_qcd[df.data.AR_like_qcd.tau_decaymode_2 == 0], bins=bins_qcd, histtype = 'step', ls = '--', label = "QCD: t_dm = 0")
 	ax[1].hist(df.data.AR_like_qcd.ff_dnn_qcd[df.data.AR_like_qcd.tau_decaymode_2 == 1], bins=bins_qcd, histtype = 'step', ls = '--', label = "QCD: t_dm = 1")
@@ -1881,7 +1903,7 @@ def FF_closure_in_DR_tau1(
     ax[0].stairs(counts_FF_AR_like, bin_edges, label = r'$F_\mathrm{F} \cdot $ data(AR-like, leading $\tau$)', ls = '--', linewidth = 2)
 
     ax[0].set_ylabel('Events')
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     ax[0].legend()
     adjust_ylim_for_legend(ax[0])
     ratio = np.divide(counts_SR_like, counts_FF_AR_like, out=np.zeros_like(counts_SR_like, dtype=float), where=counts_FF_AR_like > 0)
@@ -1980,7 +2002,7 @@ def FF_closure_in_DR_tau2(
     ax[0].stairs(counts_FF_AR_like, bin_edges, label = r'$F_\mathrm{F} \cdot $ data(AR-like, trailing $\tau$)', ls = '--', linewidth = 2)
 
     ax[0].set_ylabel('Events')
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     ax[0].legend()
     adjust_ylim_for_legend(ax[0])
     ratio = np.divide(counts_SR_like, counts_FF_AR_like, out=np.zeros_like(counts_SR_like, dtype=float), where=counts_FF_AR_like > 0)
@@ -2078,7 +2100,7 @@ def FF_closure_in_DR_incl(
     ax[0].stairs(counts_FF_AR_like, bin_edges, label = r'$F_\mathrm{F} \cdot $ data(AR-like)', ls = '--', linewidth = 2)
 
     ax[0].set_ylabel('Events')
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     ax[0].legend()
     adjust_ylim_for_legend(ax[0])
     ratio = np.divide(counts_SR_like, counts_FF_AR_like, out=np.zeros_like(counts_SR_like, dtype=float), where=counts_FF_AR_like > 0)
@@ -2176,7 +2198,7 @@ def FF_closure_in_DR_3split(
     ax[0].stairs(counts_FF_AR_like, bin_edges, label = r'$F_\mathrm{F} \cdot $ data(AR-like, leading $\tau$)', ls = '--', linewidth = 2)
 
     ax[0].set_ylabel('Events')
-    _format_closure_yaxis(ax[0])
+    _format_event_axes(ax[0])
     ax[0].legend()
     adjust_ylim_for_legend(ax[0])
     ratio = np.divide(counts_SR_like, counts_FF_AR_like, out=np.zeros_like(counts_SR_like, dtype=float), where=counts_FF_AR_like > 0)
@@ -2247,9 +2269,13 @@ def plot_fake_factors_grouped(df, category_title, grouping='njets', clipped = Tr
     else: corr = ''
 
     if clipped:
-        bins_tau1 = np.linspace(0, 1.25, 51)
-        bins_tau2 = np.linspace(0, 1.25, 51)
-
+        if corr:
+            bins_tau1 = np.linspace(0, 0.6, 51) if mode == 'classic' else np.linspace(0, 1.25, 51)
+            bins_tau2 = np.linspace(0, 0.6, 51) if mode == 'classic' else np.linspace(0, 1.25, 51)
+        else:
+            bins_tau1 = np.linspace(0.2, 0.4, 51) if mode == 'classic' else np.linspace(0, 1.25, 51)
+            bins_tau2 = np.linspace(0.2, 0.4, 51) if mode == 'classic' else np.linspace(0, 1.25, 51)
+            
         if grouping == 'tau_decaymode':
             ff_tau1 = f'ff_{mode}_tau1_tau_dm{corr}'
             ff_tau2 = f'ff_{mode}_tau2_tau_dm{corr}'
@@ -2299,6 +2325,7 @@ def plot_fake_factors_grouped(df, category_title, grouping='njets', clipped = Tr
     for mask, mask_label in group_mask_tau1:
         ax[0].hist(frame_tau1[ff_tau1][mask], bins=bins_tau1, histtype='step', ls='--', label=f'{mask_label}')
     ax[0].set_ylabel('Events')
+    _format_event_axes(ax[0])
     ax[0].legend(loc = 'upper right', prop={'size': 15})
     ax[0].set_ylim(top=1.2 * np.max(n1[0]))
 
@@ -2309,6 +2336,7 @@ def plot_fake_factors_grouped(df, category_title, grouping='njets', clipped = Tr
     CMS_CATEGORY_TITLE([ax[0]], title=category_title)
 
     ax[1].set_ylabel('Events')
+    _format_event_axes(ax[1])
     n2 = ax[1].hist(frame_tau2[ff_tau2], bins=bins_tau2, histtype='step', linewidth=2, label=r'Trailing $\tau_h$: incl')
     for mask, mask_label in group_mask_tau2:
         ax[1].hist(frame_tau2[ff_tau2][mask], bins=bins_tau2, histtype='step', ls='--', label=f'{mask_label}')
@@ -2353,6 +2381,7 @@ def plot_fake_factors_grouped_incl(df, incl, category_title, grouping='tau_decay
     for mask, mask_label in group_mask:
         ax.hist(frame[ff][mask], bins=bins, histtype='step', ls='--', label=f'{mask_label}')
     ax.set_ylabel('Events')
+    _format_event_axes(ax)
     ax.legend(loc = 'upper right', prop={'size': 20})
     ax.set_ylim(top=1.2 * np.max(n1[0]))
 
@@ -2424,6 +2453,7 @@ def plot_fake_factors_grouped_3split(
     for mask, mask_label in group_mask_tau1:
         ax[0].hist(frame_tau1[ff_tau1][mask], bins=bins_tau1, histtype='step', ls='--', label=f'{mask_label}')
     ax[0].set_ylabel('Events')
+    _format_event_axes(ax[0])
     ax[0].legend(loc = 'upper right', prop={'size': 15})
     ax[0].set_ylim(top=1.2 * np.max(n1[0]))
 
@@ -2436,10 +2466,12 @@ def plot_fake_factors_grouped_3split(
     n2 = ax[1].hist(frame_tau2[ff_tau2], bins=bins_tau2, histtype='step', linewidth=2, label=r'AR 2: $N_{jets}$ incl')
     for mask, mask_label in group_mask_tau2:
         ax[1].hist(frame_tau2[ff_tau2][mask], bins=bins_tau2, histtype='step', ls='--', label=f'{mask_label}')
+    _format_event_axes(ax[1])
     ax[1].set_xlabel(r'$F_{\mathrm{F}}$ value')
     ax[1].legend(loc = 'upper right', prop={'size': 15})
 
     ax[2].set_ylabel('Events')
+    _format_event_axes(ax[2])
     n3 = ax[2].hist(frame_tau3[ff_tau3], bins=bins_tau3, histtype='step', linewidth=2, label=r'AR 3: $N_{jets}$ incl')
     for mask, mask_label in group_mask_tau3:
         ax[2].hist(frame_tau3[ff_tau3][mask], bins=bins_tau3, histtype='step', ls='--', label=f'{mask_label}')
@@ -2520,6 +2552,7 @@ def plot_fake_factors_grouped_combTaus(df, category_title, grouping='tau_decaymo
         ax.stairs(x, binedges, ls='--', label=f'{mask_label}')
 
     ax.set_ylabel('Events')
+    _format_event_axes(ax)
     ax.set_xlabel(r'$F_{\mathrm{F}}$ value')
     ax.set_ylim(top=1.2*np.max(n))
     ax.legend(loc = 'upper right', prop={'size': 20})
@@ -2606,6 +2639,7 @@ def plot_fake_factors_grouped_combTaus_3split(df, category_title, grouping='njet
         ax.stairs(x, binedges, ls='--', label=f'{mask_label}')
 
     ax.set_ylabel('Events')
+    _format_event_axes(ax)
     ax.set_xlabel(r'$F_{\mathrm{F}}$ value')
     ax.set_ylim(top=1.2*np.max(n))
     ax.legend(loc = 'upper right', prop={'size': 20})
@@ -2650,6 +2684,7 @@ def plot_fake_factors_in_dr_grouped(df, category_title, grouping='tau_decaymode'
     for mask, mask_label in group_mask_tau1:
         ax[0].hist(frame_tau1[ff_tau1][mask], bins=bins_tau1, histtype='step', ls='--', label=f'{mask_label}')
     ax[0].set_ylabel('Events')
+    _format_event_axes(ax[0])
     ax[0].legend(loc = 'center left', prop={'size': 15})
     ax[0].set_ylim(top=1.2 * np.max(n1[0]))
 
@@ -2659,6 +2694,7 @@ def plot_fake_factors_in_dr_grouped(df, category_title, grouping='tau_decaymode'
     CMS_CATEGORY_TITLE([ax[0]], title=category_title)
 
     ax[1].set_ylabel('Events')
+    _format_event_axes(ax[1])
     ax[1].hist(frame_tau2[ff_tau2], bins=bins_tau2, histtype='step', linewidth=2, label=r'Trailing $\tau_h$: incl')
     for mask, mask_label in group_mask_tau2:
         ax[1].hist(frame_tau2[ff_tau2][mask], bins=bins_tau2, histtype='step', ls='--', label=f'{mask_label}')
@@ -2680,6 +2716,7 @@ def plot_NN_output_FF(
     ax[0].hist(NN_output_AR_like, bins=bins, histtype='step', linewidth=2, label='AR-like')
     
     ax[0].set_ylabel('Events')
+    _format_event_axes(ax[0])
     ax[0].set_ylabel('NN output')
     ax[0].legend(prop={'size': 9}, loc = 'upper right')
     ax[0].set_ylim(0, 20000)
@@ -2690,6 +2727,7 @@ def plot_NN_output_FF(
     CMS_CATEGORY_TITLE([ax[0]], title=process)
 
     ax[1].set_ylabel('Events')
+    _format_event_axes(ax[1])
     ax[1].hist(FF, bins=bins, histtype='step', linewidth=2)
     ax[1].set_xlabel('fake factors')
     return fig, ax
@@ -2760,6 +2798,7 @@ def plot_fake_factors_ungrouped_splitAndincl(
         m = ax.hist(df_incl.data.AR[ff_dnn_incl], bins=bins, histtype = 'step', linewidth = 2, label=r'$\tau_h$ inclusive')
 
     ax.set_ylabel('Events')
+    _format_event_axes(ax)
     ax.set_xlabel("fake_factor")
     ax.set_ylim(top=1.2*np.max([np.max(n), np.max(m[0])]))
     ax.legend()
@@ -3272,6 +3311,7 @@ def plot_in_hist1d(input_values, label, cat_title, input_name, save_dir, save_na
         ax.hist(input_values, bins=bins, histtype='step', linewidth=2, label=label)
         ax.set_xlabel(input_name)
         ax.set_ylabel('Events')
+        _format_event_axes(ax)
         legend = ax.legend(loc="upper right", frameon=False)
         ax.annotate(
             f"Mean = {np.mean(input_values[i]):.3f}\n"
@@ -3317,6 +3357,7 @@ def plot_in_hist1d(input_values, label, cat_title, input_name, save_dir, save_na
                 multialignment="right",
                 )
             ax[i].set_ylabel('Events')
+            _format_event_axes(ax[i])
             
 
         ax[len(input_values)-1].set_xlabel(input_name)
@@ -3448,6 +3489,7 @@ def plot_NN_output_frac_stacked(df, cat_title, model_path, n_classes, training_v
             )
         ax[i].set_ylim(top=1.1*counts_stack_total.max())
         ax[i].set_ylabel('Weighted events')
+        _format_event_axes(ax[i])
 
 
     CMS_LABEL(ax[0])
@@ -3488,6 +3530,7 @@ def plot_NN_output_frac_overlay(df, cat_title, model_path, n_classes, training_v
         ax.axvline(1/n_classes, color='black', linestyle='--', linewidth=1, label=f'1/{n_classes}')
         ax.set_xlabel(f'NN score for class {i + 1}')
         ax.set_ylabel('Weighted')
+        _format_event_axes(ax)
         ax.set_xlim(0, 1)
         ax.set_ylim(bottom=0)
         ax.legend(loc='upper right', frameon=False)
@@ -3630,6 +3673,7 @@ def plot_NN_output_frac(nn_output, cat_title, label, save_dir=None, save_name=''
             )
         ax[i].axvline(1/len(nn_output), color='red', label='0.5')
         ax[i].set_ylabel('Events')
+        _format_event_axes(ax[i])
 
 
     ax[len(nn_output)-1].set_xlabel('NN output')

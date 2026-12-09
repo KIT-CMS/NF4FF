@@ -383,10 +383,10 @@ def main():
     resolved_tag = args.training_tag or resolve_training_tag(variables, mode_dir)
     logger.info('Using training tag: %s (exact computed: %s)', resolved_tag, training_variables_tag)
 
-    chk_pth_model_AR_like_tau1 = f'{cfg_path["NF_results"]}/{mode_dir}/training_DNNplotting/tau1/all/AR-like/latest'
-    chk_pth_model_SR_like_tau1 = f'{cfg_path["NF_results"]}/{mode_dir}/training_DNNplotting/tau1/all/SR-like/latest'
-    chk_pth_model_AR_like_tau2 = f'{cfg_path["NF_results"]}/{mode_dir}/training_DNNplotting/tau2/all/AR-like/latest'
-    chk_pth_model_SR_like_tau2 = f'{cfg_path["NF_results"]}/{mode_dir}/training_DNNplotting/tau2/all/SR-like/latest'
+    chk_pth_model_AR_like_tau1 = f'{cfg_path["NF_results"]}/{mode_dir}/training_{resolved_tag}/tau1/all/AR-like/latest'
+    chk_pth_model_SR_like_tau1 = f'{cfg_path["NF_results"]}/{mode_dir}/training_{resolved_tag}/tau1/all/SR-like/latest'
+    chk_pth_model_AR_like_tau2 = f'{cfg_path["NF_results"]}/{mode_dir}/training_{resolved_tag}/tau2/all/AR-like/latest'
+    chk_pth_model_SR_like_tau2 = f'{cfg_path["NF_results"]}/{mode_dir}/training_{resolved_tag}/tau2/all/SR-like/latest'
 
     config_AR_like_tau1 = load_saved_model_config(chk_pth_model_AR_like_tau1, config_path)
     config_SR_like_tau1 = load_saved_model_config(chk_pth_model_SR_like_tau1, config_path)
