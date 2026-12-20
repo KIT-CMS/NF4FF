@@ -41,7 +41,7 @@ class NFExportTests(unittest.TestCase):
                    'get_my_data_qcd': lambda frame, variables: Inputs(frame),
                    'evaluate_pdf': lambda model, values: values[:, model]}
         load_functions('Normalizing_Flow_tt/src/classes/Collection.py',
-                       ['compute_eventwise_fake_factors'], self.ns)
+                       ['_FF_over_3', 'compute_eventwise_fake_factors'], self.ns)
         load_functions('Normalizing_Flow_tt/src/NF_ff_calculation.py',
                        ['normalizing_flow_ff', 'nf_output_columns', 'nf_process_groups',
                         'select_njets_category', 'main'], self.ns)
@@ -59,6 +59,15 @@ class NFExportTests(unittest.TestCase):
                               'pdf_sr': [1e-8, 1e-10, 1e-12]})
         result, _ = self.export(frame)
         np.testing.assert_allclose(result.ff_nf_tau1_njets, 0.1)
+
+    def test_shared_sr_keeps_tau_normalizations_separate(self):
+        frame = pd.DataFrame({'pdf_ar': [1e-10, 2e-10],
+                              'pdf_sr': [1e-10, 2e-10]})
+        first, second = self.ns['normalizing_flow_ff'](
+            frame, frame, [], 0, 1, 0, 1, 0.2, 0.4, 'cpu',
+            include_njets=False, grouped=False)
+        np.testing.assert_allclose(first.ff_nf_tau1, 0.1)
+        np.testing.assert_allclose(second.ff_nf_tau2, 0.2)
 
     def test_zero_weights_equal_reference_event_removal(self):
         frame = pd.DataFrame({'pdf_ar': [1e-10] * 3 + [0.0],
@@ -134,7 +143,7 @@ class NFExportTests(unittest.TestCase):
         bins = self.ns['_nf_distribution_bins']([0.1, 3.5], [0.2])
         self.assertGreaterEqual(bins[-1], 3.5)
 
-    def test_export_all_modes_refresh_both_column_sets_for_all_processes(self):
+    def test_export_all_modes_refresh_selected_columns_for_all_processes(self):
         mapping = dict(zip(('data', 'diboson_J', 'diboson_L', 'DYjets_J', 'DYjets_L',
                             'embedding', 'ST_J', 'ST_L', 'ttbar_J', 'ttbar_L', 'Wjets'), range(11)))
         rows = []
@@ -189,10 +198,18 @@ class NFExportTests(unittest.TestCase):
                 frame = exported[0]
                 for tau in (1, 2):
                     ar = frame[frame.region == f'AR_tau{tau}']
-                    np.testing.assert_allclose(ar[f'ff_nf_tau{tau}'], 1.0)
-                    np.testing.assert_allclose(ar[f'ff_nf_tau{tau}_njets'], 0.5 * (ar.njets + 1))
-                    self.assertTrue(ar[f'ff_nf_tau{tau}_njets_kept'].all())
-                self.assertTrue(frame.loc[frame.SS, 'ff_nf_tau1_njets'].isna().all())
+                    # The exporter intentionally refreshes only the columns
+                    # belonging to this mode; grouped flows export both sets.
+                    for grouped in (False, True):
+                        column = f'ff_nf_tau{tau}' + ('_njets' if grouped else '')
+                        selected = mode == 'grouped_njets_split' or grouped == (mode == 'conditional_nf')
+                        if selected:
+                            expected = 0.5 * (ar.njets + 1) if grouped else 1.0
+                            np.testing.assert_allclose(ar[column], expected)
+                            self.assertTrue(ar[f'{column}_kept'].all())
+                            self.assertTrue(frame.loc[frame.SS, column].isna().all())
+                        else:
+                            np.testing.assert_allclose(frame[column], 99.0)
                 np.testing.assert_allclose(frame.ff_dnn_tau1, 17.0)
         self.assertTrue(all('/training_resolved/' in path for path in checkpoints))
 

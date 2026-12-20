@@ -326,7 +326,7 @@ def get_ff_dataset_with_qcd_weights_ss(
     - QCD weights are saved into weights.ss (and class_weights.ss if present).
     - No OS manipulation, no label rewriting.
     """
-
+    
     _dataset = deepcopy(dataset)
 
     # Basic validation
@@ -423,6 +423,16 @@ def get_ff_dataset_with_qcd_weights_ss(
                     t.ones_like(prediction_ss[qcd_mask_sr].squeeze()),
                     bins,
                     non_qcd_hist,
+                )
+
+                n_negative = int((qcd_weights < 0).sum().item())
+                n_total = qcd_weights.numel()
+
+                logger.info(
+                    "Clipping %d/%d QCD event weights to zero (%.2f%%)",
+                    n_negative,
+                    n_total,
+                    100.0 * n_negative / n_total if n_total else 0.0,
                 )
 
                 qcd_weights = set_negatives_to_one(qcd_weights)

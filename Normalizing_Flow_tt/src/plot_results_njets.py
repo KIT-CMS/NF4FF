@@ -31,7 +31,7 @@ from classes.Dataclasses import ModelConfig
 from classes.Collection import load_model_config, load_flow, load_conditional_flow, evaluate_pdf, compute_eventwise_fake_factors, get_my_data_qcd
 from classes.Collection import load_config, load_grouped_qcd_njets_router
 from classes.Plotting import CMS_CHANNEL_TITLE, CMS_LABEL, CMS_LUMI_TITLE, CMS_NJETS_TITLE, add_cms_privatework_lumi_row, reorder_for_rowwise_legend, adjust_ylim_for_legend
-from classes.NF import corr_matrix_nfsample_data
+from classes.NF import corr_matrix_nfsample_data, _validate_event_weights
 
 matplotlib.rcParams.update({
     'font.size': 16,
@@ -65,10 +65,13 @@ class Args(Tap):
     plot_complete_variables: bool = False
     ratio_ylim_min: float = 0.75  # Lower y-limit for ratio panels.
     ratio_ylim_max: float = 1.25  # Upper y-limit for ratio panels.
+    correlation_range_variables: list[str] = ['pt_1', 'pt_2']  # Joint cuts for the additional restricted matrices; must be NF training variables.
+    correlation_range_min: float = 40.0  # Inclusive lower bound applied to data and NF samples (GeV for pt).
+    correlation_range_max: float = 300.0  # Inclusive upper bound applied to data and NF samples.
 
     taus = 1 #[1, 2] #[1, 2, 12] # list of tau fakes
     embedding: Literal["embedding", "no_embedding"] = "embedding"
-    var = "variables_61"
+    var = "variables_51"
 
 
 # Runtime context (initialized in `initialize_runtime_context()` and consumed by plotting functions)
@@ -1315,6 +1318,14 @@ def _sample_nf_features_for_region(model, n_samples: int, reference_df: pd.DataF
     if n_samples <= 0:
         return np.empty((0, len(variables)), dtype=np.float32)
 
+    probabilities = None
+    if model_mode != 'single_nf' and len(reference_df) > 0:
+        weights = _validate_event_weights(reference_df['weight_qcd'].to_numpy(), len(reference_df))
+        if not np.any(weights > 0):
+            raise ValueError('Cannot sample jet multiplicities: weight_qcd has zero total weight.')
+        probabilities = weights / weights.max()
+        probabilities /= probabilities.sum()
+
     with torch.no_grad():
         if model_mode == 'single_nf':
             sampled = model.sample(n_samples)
@@ -1322,7 +1333,8 @@ def _sample_nf_features_for_region(model, n_samples: int, reference_df: pd.DataF
         elif model_mode == 'conditional_nf':
             if len(reference_df) > 0 and 'njets' in reference_df.columns:
                 reference_njets = reference_df['njets'].to_numpy(dtype=np.float32)
-                cond_np = np.random.choice(reference_njets, size=n_samples, replace=True).astype(np.float32)
+                cond_np = np.random.choice(reference_njets, size=n_samples, replace=True,
+                                           p=probabilities).astype(np.float32)
             else:
                 cond_np = np.zeros(n_samples, dtype=np.float32)
 
@@ -1333,7 +1345,8 @@ def _sample_nf_features_for_region(model, n_samples: int, reference_df: pd.DataF
             if len(reference_df) > 0 and 'njets' in reference_df.columns:
                 njets_ref = reference_df['njets'].to_numpy(dtype=np.float32)
                 group_ref = np.where(njets_ref == 0, 0, np.where(njets_ref == 1, 1, 2)).astype(np.int64)
-                sampled_groups = np.random.choice(group_ref, size=n_samples, replace=True)
+                sampled_groups = np.random.choice(group_ref, size=n_samples, replace=True,
+                                                  p=probabilities)
             else:
                 sampled_groups = np.zeros(n_samples, dtype=np.int64)
 
@@ -1368,31 +1381,46 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
     sr_data = sr_data[(sr_data.process == 0) & (sr_data.SS == True)].copy()
 
     panel_specs = [
+        (r"SR'", sr_data, model_SR_like_tau1, '#ff7f0e', 'srlike'),
         (r"AR'$_1$", tau1_ar_data, model_AR_like_tau1, '#d62728', 'tau1_arlike'),
         (r"AR'$_2$", tau2_ar_data, model_AR_like_tau2, '#2ca02c', 'tau2_arlike'),
-        (r"SR'$_1$", sr_data, model_SR_like_tau1, '#ff7f0e', 'tau1_srlike'),
-        (r"SR'$_2$", sr_data, model_SR_like_tau2, '#1f77b4', 'tau2_srlike'),
     ]
     
     n_samples = 100000
     # ----- one plot vor every variable -----
     for var in variables:
-        fig, axes = plt.subplots(2, 2, figsize=(19.2, 14.4), sharex=False, sharey=False)
-        flat_axes = axes.flatten()
+        fig = plt.figure(figsize=(19.2, 17.2))
+        grid = fig.add_gridspec(2, 4)
+        # Equal-sized panels: shared SR centered above the two tau-specific ARs.
+        axes = []
+        for slot in (grid[0, 1:3], grid[1, :2], grid[1, 2:]):
+            panel_grid = slot.subgridspec(2, 1, height_ratios=[3, 1], hspace=0.08)
+            axis = fig.add_subplot(panel_grid[0])
+            ratio_axis = fig.add_subplot(panel_grid[1], sharex=axis)
+            axes.append((axis, ratio_axis))
         fixed_bins = sampling_plot_bins_by_variable.get(var)
 
         # ----- in each plot: one plot of each region ------
-        for axis, (title, data_df, model, color, tag) in zip(flat_axes, panel_specs):
+        for (axis, ratio_axis), (title, data_df, model, color, tag) in zip(axes, panel_specs):
 
             CMS_CHANNEL_TITLE(axis)
             CMS_LUMI_TITLE(axis)
             CMS_LABEL(axis)
             CMS_NJETS_TITLE(axis, title=njets_title)
+            for location in ('left', 'right'):
+                axis.set_title(axis.get_title(loc=location), loc=location, fontsize=16)
+            axis.set_title(title, fontsize=22, y=1.10, pad=10)
+
+            axis.tick_params(labelbottom=False)
+            ratio_axis.set_xlabel(labels.get(var, var))
+            ratio_axis.set_ylabel('Data / Model', fontsize=18, loc='center')
+            ratio_axis.set_ylim(0.75, 1.25)
+            ratio_axis.axhline(1, color='red', linestyle='--', linewidth=1.5)
+            ratio_axis.grid(True, linestyle=':', alpha=0.7)
+            ratio_axis.tick_params(direction='in', top=True, right=True)
 
             if data_df.empty:
                 axis.text(0.5, 0.5, 'No data events', ha='center', va='center', transform=axis.transAxes)
-                axis.set_title(title)
-                axis.set_xlabel(labels.get(var, var))
                 axis.set_ylabel('Density')
                 axis.set_yscale('log')
                 axis.grid(True, linestyle=':', alpha=0.35)
@@ -1409,15 +1437,15 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
             )
 
             data_values = data_df[var].to_numpy(dtype=np.float32)
+            data_weights = _validate_event_weights(data_df['weight_qcd'].to_numpy(), len(data_df))
             sampled_values = sampled_np[:, variables.index(var)] if sampled_np.size else np.array([], dtype=np.float32)
 
-            data_values = data_values[np.isfinite(data_values)]
+            finite_data = np.isfinite(data_values)
+            data_values, data_weights = data_values[finite_data], data_weights[finite_data]
             sampled_values = sampled_values[np.isfinite(sampled_values)]
 
             if data_values.size == 0 or sampled_values.size == 0:
                 axis.text(0.5, 0.5, 'No finite values', ha='center', va='center', transform=axis.transAxes)
-                axis.set_title(title)
-                axis.set_xlabel(labels.get(var, var))
                 axis.set_ylabel('Density')
                 axis.set_yscale('log')
                 axis.grid(True, linestyle=':', alpha=0.35)
@@ -1437,6 +1465,16 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
                     if bins.size < 10:
                         bins = np.linspace(float(combined.min()), float(combined.max()), 31)
 
+            data_counts, _ = np.histogram(data_values, bins=bins, weights=data_weights)
+            data_sumw2, _ = np.histogram(data_values, bins=bins, weights=data_weights ** 2)
+            sample_counts, _ = np.histogram(sampled_values, bins=bins)
+            if data_counts.sum() == 0 or sample_counts.sum() == 0:
+                axis.text(0.5, 0.5, 'No events in plotting range',
+                          ha='center', va='center', transform=axis.transAxes)
+                axis.set_ylabel('Density')
+                axis.set_xlim(float(bins[0]), float(bins[-1]))
+                continue
+
             n_sample,_ ,_ = axis.hist(
                 sampled_values,
                 bins=bins,
@@ -1448,6 +1486,7 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
             )
             n_data,_ ,_ = axis.hist(
                 data_values,
+                weights=data_weights,
                 bins=bins,
                 density=True,
                 histtype='step',
@@ -1456,14 +1495,36 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
                 label=f'Data ({len(data_values)})',
             )
             
-            axis.set_title(title, fontsize=25, pad=10)
-            axis.set_xlabel(labels.get(var, var))
             axis.set_ylabel('Density')
             axis.set_yscale('log')
             axis.grid(True, linestyle=':', alpha=0.35)
             axis.legend(frameon=False, loc='upper right', bbox_to_anchor=(1.0, 0.9))
             axis.set_xlim(float(bins[0]), float(bins[-1]))
             axis.set_ylim(top=5*np.max([np.max(n_sample), np.max(n_data)]))
+
+            bin_widths = np.diff(bins)
+            bin_centers = np.asarray(bins[:-1]) + 0.5 * bin_widths
+            # Weighted counting errors, normalized to the in-range weight sum.
+            err_data = np.sqrt(data_sumw2) / (data_counts.sum() * bin_widths)
+            valid_model = sample_counts > 0
+            ratio = np.divide(n_data, n_sample,
+                              out=np.full_like(n_data, np.nan), where=valid_model)
+            ratio_err = np.divide(err_data, n_sample,
+                                  out=np.full_like(err_data, np.nan), where=valid_model)
+            model_stat_rel = np.divide(
+                1.0, np.sqrt(sample_counts),
+                out=np.full_like(n_sample, np.nan), where=valid_model,
+            )
+            ratio_axis.errorbar(
+                bin_centers, ratio, xerr=0.5 * bin_widths, yerr=ratio_err,
+                fmt='o', color='black', markersize=5,
+            )
+            ratio_axis.fill_between(
+                np.repeat(bins, 2)[1:-1], np.repeat(1 - model_stat_rel, 2),
+                np.repeat(1 + model_stat_rel, 2),
+                color='gray', alpha=0.3, label='NF sample stat. unc.',
+            )
+            ratio_axis.legend(loc='upper right', frameon=False, fontsize=12)
 
         #fig.suptitle(
         #    f'NF sampled vs data ({category_name}, {njets_title})\nTraining variable: {labels.get(var, var)}',
@@ -1485,7 +1546,12 @@ def plot_nf_sampling_training_variables(category_name: str, njets_title: str, da
                 model_mode=args.model_mode,
                 device=device,
             )
-        corr_matrix_nfsample_data(data_df, sampled_np, variables, title, tag, sampling_plot_dir)
+        corr_matrix_nfsample_data(
+            data_df, sampled_np, variables, title, tag, sampling_plot_dir,
+            range_limits={name: (args.correlation_range_min, args.correlation_range_max)
+                          for name in args.correlation_range_variables},
+            data_weights=data_df['weight_qcd'].to_numpy(),
+        )
     
     logger.info(f'Saved NF correlation matrix plots to {sampling_plot_dir}')
 

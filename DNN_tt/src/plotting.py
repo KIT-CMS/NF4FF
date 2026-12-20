@@ -51,7 +51,7 @@ class Args(Tap):
     closure_DR: bool = False
     FF_dist: bool = True
     frac: Literal['global', 'pt_binned', 'DNN'] = 'global' # global: use global fraction | pt_binned: use pt-binned fraction | DNN: use DNN-based fraction
-    closure_AR: bool = True
+    closure_AR: bool = False
 
     plot_proc_frac: bool = False # show the process-fraction panel in closure plots
     

@@ -3,6 +3,7 @@ trains normalizing flows with three modes
 '''
 
 from dataclasses import dataclass
+from copy import deepcopy
 import hashlib
 import logging
 from pathlib import Path
@@ -65,9 +66,9 @@ class Args(Tap):
     training_model: Literal['grouped_njets_split', 'single_nf', 'conditional_nf'] = TRAINING_MODEL_CONDITIONAL  # Training mode: grouped split, single inclusive NF, or conditional NF with njets input.
     taus = [1, 2] #[1, 2, 12] # list of tau fakes 1, 2, 12 notimplemented
     embedding: Literal["embedding", "no_embedding"] = "embedding"
-    var = "variables_8"
+    var = "variables_61"
 
-    for_final_plotting: bool = True
+    for_final_plotting: bool = False
 
     def configure(self) -> None:
         self.add_argument('--split_njets', action='store_true')
@@ -386,8 +387,6 @@ def build_dataloaders(
     val_df,
     spec: ProcessTrainingSpec,
     config,
-    region: str,
-    weight_corr_factor: float,
     training_model: str,
 ):
     include_njets = training_model in (TRAINING_MODEL_GROUPED, TRAINING_MODEL_CONDITIONAL)
@@ -403,9 +402,8 @@ def build_dataloaders(
     weights_train = weights_train / t.sum(weights_train)
     weights_val = weights_val / t.sum(weights_val)
 
-    if region == 'SR-like':
-        weights_train = weights_train * weight_corr_factor
-        weights_val = weights_val * weight_corr_factor
+    # Fit normalized densities. Tau-specific AR/SR yields belong to the fake
+    # factor normalization, not to the optimization of the shared SR shape.
 
     train_loader = DataLoader(
         TensorDataset(x_train, weights_train),
@@ -442,7 +440,21 @@ def save_training_artifacts(checkpoint, log_rows, config, spec: ProcessTrainingS
 
 # ----- training -----
 
-def train_region(spec: ProcessTrainingSpec, region: str, train_df, val_df, weight_corr_factor, config, device, training_model: str):
+def snapshot_training_checkpoint(model, optimizer, *, epoch, val_nll, schema, training_model):
+    """Freeze the best model and optimizer together before training continues."""
+    state_key = 'router_state_dict' if training_model == TRAINING_MODEL_GROUPED else 'model_state_dict'
+    return deepcopy({
+        state_key: model.state_dict(),
+        'optimizer_state_dict': optimizer.state_dict(),
+        'variables': list(variables),
+        'schema': schema,
+        'training_model': training_model,
+        'epoch': epoch,
+        'best_val_nll': val_nll,
+    })
+
+
+def train_region(spec: ProcessTrainingSpec, region: str, train_df, val_df, config, device, training_model: str):
     logger.info("Starting %s training for %s", region, spec.name)
     logger.info("%s %s samples: train=%d, val=%d", spec.name, region, len(train_df), len(val_df))
 
@@ -451,8 +463,6 @@ def train_region(spec: ProcessTrainingSpec, region: str, train_df, val_df, weigh
         val_df,
         spec,
         config,
-        region,
-        weight_corr_factor,
         training_model,
     )
 
@@ -551,16 +561,10 @@ def train_region(spec: ProcessTrainingSpec, region: str, train_df, val_df, weigh
         if avg_val_nll < best_val_nll:
             best_val_nll = avg_val_nll
             counter = 0
-            checkpoint = {
-                'optimizer_state_dict': optimizer.state_dict(),
-                'variables': list(variables),
-                'schema': schema,
-                'training_model': training_model,
-            }
-            if training_model == TRAINING_MODEL_GROUPED:
-                checkpoint['router_state_dict'] = model.state_dict()
-            else:
-                checkpoint['model_state_dict'] = model.state_dict()
+            checkpoint = snapshot_training_checkpoint(
+                model, optimizer, epoch=epoch, val_nll=best_val_nll,
+                schema=schema, training_model=training_model,
+            )
         else:
             counter += 1
 
@@ -581,23 +585,65 @@ def train_region(spec: ProcessTrainingSpec, region: str, train_df, val_df, weigh
     if checkpoint is None:
         raise RuntimeError(f"No checkpoint was created for {spec.name} {region}.")
 
-    save_training_artifacts(checkpoint, log_rows, config, spec, region)
-    logger.info("Saved %s training artifacts for %s", spec.name, region)
-
-
-def train_process(spec: ProcessTrainingSpec, data_complete, config, device, training_model: str, test_size: float, random_state: int):
-    logger.info("Preparing training samples for %s", spec.name)
-    region_samples, weight_corr_factor, data_dr = prepare_region_samples(data_complete, spec, test_size=test_size, random_state=random_state)
     logger.info(
-        "%s DR selection contains %d events; weight correction factor %.6f",
-        spec.name,
-        len(data_dr),
-        weight_corr_factor,
+        "%s %s best checkpoint: epoch=%d, val=%.6f",
+        spec.name, region, checkpoint['epoch'], checkpoint['best_val_nll'],
     )
+    return checkpoint, log_rows
 
-    for region in ['AR-like', 'SR-like']:
-        train_df, val_df = region_samples[region]
-        train_region(spec, region, train_df, val_df, weight_corr_factor, config, device, training_model=training_model)
+
+def train_processes(process_specs, data_complete, config, device, training_model: str, test_size: float, random_state: int):
+    """Train separate AR densities and one SR density, saved at each tau path.
+
+    Keep the existing directory layout for all downstream loaders. Each copy
+    of the shared SR checkpoint has identical weights but its own AR/SR yield
+    ratio as metadata; the density itself does not include that normalization.
+    """
+    prepared = []
+    for spec in process_specs:
+        logger.info("Preparing training samples for %s", spec.name)
+        samples, weight_corr_factor, data_dr = prepare_region_samples(
+            data_complete, spec, test_size=test_size, random_state=random_state,
+        )
+        logger.info(
+            "%s DR selection contains %d events; AR/SR weight ratio %.6f",
+            spec.name, len(data_dr), weight_corr_factor,
+        )
+        if prepared:
+            reference_spec, reference_samples, _ = prepared[0]
+            if (spec.data_getter is not reference_spec.data_getter
+                    or spec.weight_column != reference_spec.weight_column
+                    or any(not frame.equals(reference) for frame, reference in
+                           zip(samples['SR-like'], reference_samples['SR-like']))):
+                raise ValueError(
+                    f"Cannot share SR-like density: {spec.name} and "
+                    f"{reference_spec.name} have different SR samples or weights."
+                )
+        prepared.append((spec, samples, weight_corr_factor))
+
+    shared_sr_artifacts = None
+    for spec, samples, weight_corr_factor in prepared:
+        logger.info("Launching %s training in mode %s", spec.name, training_model)
+        for region in ['AR-like', 'SR-like']:
+            if region == 'SR-like' and shared_sr_artifacts is not None:
+                checkpoint, log_rows = shared_sr_artifacts
+                logger.info("Reusing shared SR-like density for %s", spec.name)
+            else:
+                train_df, val_df = samples[region]
+                checkpoint, log_rows = train_region(
+                    spec, region, train_df, val_df, config, device,
+                    training_model=training_model,
+                )
+                if region == 'SR-like':
+                    shared_sr_artifacts = checkpoint, log_rows
+
+            checkpoint = {
+                **checkpoint,
+                'ar_over_sr_weight_ratio': float(weight_corr_factor),
+                'shared_sr_density': region == 'SR-like',
+            }
+            save_training_artifacts(checkpoint, log_rows, config, spec, region)
+            logger.info("Saved %s training artifacts for %s", spec.name, region)
 
 
 # ----- main -----
@@ -715,17 +761,15 @@ def main():
         raise ValueError(f"Invalid taus configuration: {args.taus}. Expected 1, 2, [1, 2] or [1, 2, 12].")
 
 
-    for spec in process_specs:
-        logger.info("Launching %s training in mode %s", spec.name, training_model)
-        train_process(
-            spec,
-            data_complete,
-            config,
-            device,
-            training_model=training_model,
-            test_size=args.test_size,
-            random_state=args.random_state,
-        )
+    train_processes(
+        process_specs,
+        data_complete,
+        config,
+        device,
+        training_model=training_model,
+        test_size=args.test_size,
+        random_state=args.random_state,
+    )
 
     logger.info("Completed all njets trainings")
 

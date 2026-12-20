@@ -1385,6 +1385,7 @@ def plot_closure_MC(
     handles, labels = _reorder_for_rowwise_legend(handles, labels, ncol=3)
     ax[0].legend(handles, labels, title=' ', title_fontsize=20, loc='upper right', ncol=3, frameon=False)
     adjust_ylim_for_legend(ax[0])
+    ax[0].set_ylim(bottom=0)
     ax[0].tick_params(direction='in', top=True, right=True)
 
     CMS_LABEL(ax)
@@ -1505,7 +1506,7 @@ def plot_fake_factors(
     CMS_CHANNEL_TITLE([ax[0]])
     CMS_LUMI_TITLE([ax[0]])
     CMS_LABEL([ax[0]])
-    CMS_CATEGORY_TITLE([ax[0]], title = category_title)
+    #CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
     ax[1].set_ylabel('Events')
     _format_event_axes(ax[1])
@@ -1585,7 +1586,7 @@ def plot_fake_factors_incl(
     CMS_CHANNEL_TITLE([ax])
     CMS_LUMI_TITLE([ax])
     CMS_LABEL([ax])
-    CMS_CATEGORY_TITLE([ax], title = category_title)
+    #CMS_CATEGORY_TITLE([ax], title = category_title)
 
     n = ax.hist(df.data.AR[ff_dnn], bins=bins, histtype = 'step', linewidth = 2, label='Tau incl.')
     ax.set_ylabel('Events')
@@ -1645,7 +1646,7 @@ def plot_fake_factors_3split(
         CMS_CHANNEL_TITLE([ax])
         CMS_LUMI_TITLE([ax])
         CMS_LABEL([ax])
-        CMS_CATEGORY_TITLE([ax], title = category_title)
+        #CMS_CATEGORY_TITLE([ax], title = category_title)
     else:
         fig, ax = plt.subplots(3, 1, figsize=(11.7, 9.1))
 
@@ -1658,7 +1659,7 @@ def plot_fake_factors_3split(
         CMS_CHANNEL_TITLE([ax[0]])
         CMS_LUMI_TITLE([ax[0]])
         CMS_LABEL([ax[0]])
-        CMS_CATEGORY_TITLE([ax[0]], title = category_title)
+        #CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
         ax[1].set_ylabel('Events')
         _format_event_axes(ax[1])
@@ -1786,7 +1787,7 @@ def plot_classic_fake_factors(
     CMS_CHANNEL_TITLE([ax[0]])
     CMS_LUMI_TITLE([ax[0]])
     CMS_LABEL([ax[0]])
-    CMS_CATEGORY_TITLE([ax[0]], title = category_title)
+    #CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
     ax[1].set_ylabel('Events')
     _format_event_axes(ax[1])
@@ -1816,7 +1817,7 @@ def plot_fake_factors_in_DR(
 	CMS_CHANNEL_TITLE([ax[0]])
 	CMS_LUMI_TITLE([ax[0]])
 	CMS_LABEL([ax[0]])
-	CMS_CATEGORY_TITLE([ax[0]], title = category_title)
+	#CMS_CATEGORY_TITLE([ax[0]], title = category_title)
 
 	ax[1].set_ylabel('Events')
 	_format_event_axes(ax[1])
@@ -2322,8 +2323,9 @@ def plot_fake_factors_grouped(df, category_title, grouping='njets', clipped = Tr
 
 
     n1 = ax[0].hist(frame_tau1[ff_tau1], bins=bins_tau1, histtype='step', linewidth=2, label=r'Leading $\tau_h$: incl')
-    for mask, mask_label in group_mask_tau1:
-        ax[0].hist(frame_tau1[ff_tau1][mask], bins=bins_tau1, histtype='step', ls='--', label=f'{mask_label}')
+    for group_index, (mask, mask_label) in enumerate(group_mask_tau1):
+        color = 'green' if grouping == 'njets' and group_index == 2 else None
+        ax[0].hist(frame_tau1[ff_tau1][mask], bins=bins_tau1, histtype='step', ls='--', color=color, label=f'{mask_label}')
     ax[0].set_ylabel('Events')
     _format_event_axes(ax[0])
     ax[0].legend(loc = 'upper right', prop={'size': 15})
@@ -2333,13 +2335,14 @@ def plot_fake_factors_grouped(df, category_title, grouping='njets', clipped = Tr
     CMS_CHANNEL_TITLE([ax[0]])
     CMS_LUMI_TITLE([ax[0]])
     CMS_LABEL([ax[0]])
-    CMS_CATEGORY_TITLE([ax[0]], title=category_title)
+    #CMS_CATEGORY_TITLE([ax[0]], title=category_title)
 
     ax[1].set_ylabel('Events')
     _format_event_axes(ax[1])
     n2 = ax[1].hist(frame_tau2[ff_tau2], bins=bins_tau2, histtype='step', linewidth=2, label=r'Trailing $\tau_h$: incl')
-    for mask, mask_label in group_mask_tau2:
-        ax[1].hist(frame_tau2[ff_tau2][mask], bins=bins_tau2, histtype='step', ls='--', label=f'{mask_label}')
+    for group_index, (mask, mask_label) in enumerate(group_mask_tau2):
+        color = 'green' if grouping == 'njets' and group_index == 2 else None
+        ax[1].hist(frame_tau2[ff_tau2][mask], bins=bins_tau2, histtype='step', ls='--', color=color, label=f'{mask_label}')
     ax[1].set_xlabel(r'$F_{\mathrm{F}}$ value')
     ax[1].legend(loc = 'upper right', prop={'size': 15})
 
@@ -2389,7 +2392,7 @@ def plot_fake_factors_grouped_incl(df, incl, category_title, grouping='tau_decay
     CMS_CHANNEL_TITLE([ax])
     CMS_LUMI_TITLE([ax])
     CMS_LABEL([ax])
-    CMS_CATEGORY_TITLE([ax], title=category_title)
+    #CMS_CATEGORY_TITLE([ax], title=category_title)
 
     return fig, ax
 
@@ -2461,7 +2464,7 @@ def plot_fake_factors_grouped_3split(
     CMS_CHANNEL_TITLE([ax[0]])
     CMS_LUMI_TITLE([ax[0]])
     CMS_LABEL([ax[0]])
-    CMS_CATEGORY_TITLE([ax[0]], title=category_title)
+    #CMS_CATEGORY_TITLE([ax[0]], title=category_title)
 
     n2 = ax[1].hist(frame_tau2[ff_tau2], bins=bins_tau2, histtype='step', linewidth=2, label=r'AR 2: $N_{jets}$ incl')
     for mask, mask_label in group_mask_tau2:
@@ -2544,7 +2547,7 @@ def plot_fake_factors_grouped_combTaus(df, category_title, grouping='tau_decaymo
     CMS_CHANNEL_TITLE(ax)
     CMS_LUMI_TITLE(ax)
     CMS_LABEL(ax)
-    CMS_CATEGORY_TITLE(ax, title=category_title)
+    #CMS_CATEGORY_TITLE(ax, title=category_title)
 
     ax.stairs(n, binedges, linewidth=2, label=r'Combined $\tau_h$: incl')
 
@@ -2631,7 +2634,7 @@ def plot_fake_factors_grouped_combTaus_3split(df, category_title, grouping='njet
     CMS_CHANNEL_TITLE(ax)
     CMS_LUMI_TITLE(ax)
     CMS_LABEL(ax)
-    CMS_CATEGORY_TITLE(ax, title=category_title)
+    #CMS_CATEGORY_TITLE(ax, title=category_title)
 
     ax.stairs(n, binedges, linewidth=2, label=r'Combined $F_F$: $N_{jets}$ incl')
 
@@ -2691,7 +2694,7 @@ def plot_fake_factors_in_dr_grouped(df, category_title, grouping='tau_decaymode'
     CMS_CHANNEL_TITLE([ax[0]])
     CMS_LUMI_TITLE([ax[0]])
     CMS_LABEL([ax[0]])
-    CMS_CATEGORY_TITLE([ax[0]], title=category_title)
+    #CMS_CATEGORY_TITLE([ax[0]], title=category_title)
 
     ax[1].set_ylabel('Events')
     _format_event_axes(ax[1])
@@ -2724,7 +2727,7 @@ def plot_NN_output_FF(
     CMS_CHANNEL_TITLE([ax[0]])
     CMS_LUMI_TITLE([ax[0]])
     CMS_LABEL([ax[0]])
-    CMS_CATEGORY_TITLE([ax[0]], title=process)
+    #CMS_CATEGORY_TITLE([ax[0]], title=process)
 
     ax[1].set_ylabel('Events')
     _format_event_axes(ax[1])
@@ -2780,7 +2783,7 @@ def plot_fake_factors_ungrouped_splitAndincl(
     CMS_CHANNEL_TITLE(ax)
     CMS_LUMI_TITLE(ax)
     CMS_LABEL(ax)
-    CMS_CATEGORY_TITLE(ax, title='inclusive')
+    #CMS_CATEGORY_TITLE(ax, title='inclusive')
 
     if norm:
         n1, binedges = np.histogram(df_split.data.AR_tau1[ff_dnn_tau1]*0.5, bins=bins_tau1, density=True)
@@ -2816,7 +2819,7 @@ def plot_fractions(title, frac, var1_edges, var2_edges, global_frac, global_std,
         fig, ax = plt.subplots(1, 1, figsize=(11.7, 9.1))
 
     cms_label = CMS_LABEL(ax)
-    CMS_CATEGORY_TITLE(ax, title=title)
+    #CMS_CATEGORY_TITLE(ax, title=title)
     CMS_LUMI_TITLE(ax)
     CMS_CHANNEL_TITLE(ax)
 

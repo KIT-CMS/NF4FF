@@ -912,11 +912,21 @@ def main() -> None:
                     fmt='o', color='black', label='data', markersize=5)
 
         ax[0].set_ylabel("Events")
+        ax[0].ticklabel_format(axis='y', style='sci', scilimits=(0, 0), useMathText=True)
         #ax[0].set_yscale('log')
         ax[0].set_ylim([8*10**3, 1.2*np.max([np.max(data_counts), np.max(sim_counts)])])
         ax[0].legend(loc='upper right', bbox_to_anchor=(0.99, 0.9), ncol=3, frameon=False)
         # Remove top ticks
         ax[0].tick_params(direction='in', top=True, right=True)
+        # Keep the multiplier beside the channel title, nudged 2 points right.
+        y_offset = ax[0].yaxis.get_offset_text()
+        y_offset.set_horizontalalignment('right')
+        y_offset.set_verticalalignment('baseline')
+        y_offset.set_transform(y_offset.get_transform() + matplotlib.transforms.ScaledTranslation(
+            (2 - ax[0].yaxis.get_major_ticks()[0].get_pad()) / 72,
+            (matplotlib.rcParams['axes.titlepad'] - ax[0].yaxis.OFFSETTEXTPAD) / 72,
+            fig.dpi_scale_trans,
+        ))
 
         # --- Lower panel: ratio plot ---
         ax[1].errorbar(bin_centers, ratio, 
@@ -934,7 +944,7 @@ def main() -> None:
         label="Stat. Unc.")
         ax[1].axhline(1, color='red', linestyle='--', linewidth=1.5)
         ax[1].set_ylabel("Data / Sim")
-        ax[1].set_ylim([0.8, 1.2])
+        ax[1].set_ylim([0.9, 1.1])
         ax[1].grid(True, linestyle=':', alpha=0.7)
         ax[1].tick_params(direction='in', top=True, right=True)
         ax[1].legend(loc = 'upper right', ncol = 2)
@@ -949,15 +959,18 @@ def main() -> None:
         ax[2].set_xlabel("NN output")
         ax[2].set_ylabel('Proc. frac.')
         ax[2].set_ylim(bottom=0.7)
+        ax[2].set_axisbelow(False)
+        ax[2].grid(True, linestyle=':', color='0.25', linewidth=1.0, alpha=0.8)
         # Tight layout
 
         #fig.tight_layout()
         fig.subplots_adjust(hspace=0.05)
+        ax[0].set_xlim(bins[0], bins[-1])
 
         # ----- save figures -----
         if args.bins == 'equi_populated':
-                fig.savefig(os.path.join(cfg["plots"][args.loc], f'{args.embedding}/', 'results_training_equi_QCD.png'))
-                fig.savefig(os.path.join(cfg["plots"][args.loc], f'{args.embedding}/', 'results_training_equi_QCD.pdf'))
+                fig.savefig(os.path.join(cfg["plots"][args.loc], f'{args.embedding}/', 'results_training_equi_QCD.png'), bbox_inches='tight', pad_inches=0.02)
+                fig.savefig(os.path.join(cfg["plots"][args.loc], f'{args.embedding}/', 'results_training_equi_QCD.pdf'), bbox_inches='tight', pad_inches=0.02)
         elif args.bins == 'uniform':
             fig.savefig(os.path.join(cfg["plots"][args.loc], f'{args.embedding}/', 'results_training_uniform_QCD.png'))
             fig.savefig(os.path.join(cfg["plots"][args.loc], f'{args.embedding}/', 'results_training_uniform_QCD.pdf'))

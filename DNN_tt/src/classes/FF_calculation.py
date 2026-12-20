@@ -84,11 +84,14 @@ def _compute_ratio(model, df_AR, training_variables):
 def _FF_over_3(ff, tau_label):
     number = 0
     highest = 0
+    total = 0
     for x in ff:
+        total += 1
         if x > 3.0:
             number += 1
             highest = max(highest, x)
-    print(f"Number of {tau_label} FF over 3.0: {number}, highest: {highest:.4f}")    
+            
+    print(f"Number of {tau_label} FF over 3.0: {number}, highest: {highest:.4f}, total: {total:.4f}")    
 
 # ------------- dnn fake factor determinaiton -------------
 
